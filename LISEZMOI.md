@@ -10,6 +10,15 @@ Tout est calculé dans le téléphone : aucune connexion Internet n'est nécessa
 - les deux prochaines pleine et basse mer, avec heure, hauteur et compte à rebours ;
 - la courbe de marée de la journée.
 
+## Modes d'affichage
+Un appui sur l'heure passe au mode suivant ; ils sont aussi dans les réglages (appui sur le nom du port).
+- **Auto (soleil)** : par défaut. Jour entre le lever et le coucher du soleil, nuit le reste du temps, et standard pendant 40 min autour de chacun. Le lever et le coucher sont calculés dans l'iPhone pour la position GPS ou le port.
+- **Jour** : pour le plein soleil. Fond blanc, texte noir épais, traits et aiguille élargis, hauteur détourée pour rester lisible sur l'eau.
+- **Standard** : le thème sombre d'origine.
+- **Nuit** : pour ne pas éblouir. Noir pur (pixels OLED éteints), rouge sombre à intensité réduite, aucune animation.
+
+Une page web ne peut pas régler la luminosité de l'écran. Pour en profiter pleinement, laisser la luminosité automatique activée (Réglages › Accessibilité › Affichage et taille du texte › Luminosité automatique) : l'iPhone pousse l'écran au maximum au soleil et le baisse la nuit.
+
 ## Ports
 20 ports équipés d'un marégraphe REFMAR, de La Rochelle au Havre (Deauville → Le Havre, à 14 km).
 En mode automatique, la page prend le port le plus proche de la position GPS. Sans position, elle part sur Saint-Malo.
@@ -35,12 +44,12 @@ Ne pas utiliser pour la navigation.
 ## Fichiers
 - `tide-core.js` : moteur harmonique (41 constituantes, corrections nodales de Schureman), extrêmes, coefficient ;
 - `ports.js` : constantes harmoniques des ports (18 Ko) ;
-- `app.js`, `index.html` : affichage, GPS, mode nuit (22 h 30 – 6 h 30), décalage anti-marquage OLED ;
+- `app.js`, `index.html` : affichage, GPS, modes jour, standard et nuit selon le soleil, décalage anti-marquage OLED ;
 - `sw.js`, `manifest.webmanifest`, `icone-*.png` : installation et fonctionnement hors ligne ;
 - `outils/ajuster.mjs` : recalcule `ports.js` à partir des mesures horaires REFMAR ;
 - `outils/icone.py` : dessine les icônes.
 
-Après toute modification, changer `VERSION` dans `sw.js` pour que l'iPhone récupère la nouvelle version.
+Après toute modification, changer `VERSION` dans `sw.js`. Avec du réseau, l'iPhone prend la nouvelle version dès le lancement suivant ; sans réseau, il garde la sienne.
 
 ## Recalculer les constantes
 Télécharger un an de mesures horaires par port, un mois par requête :

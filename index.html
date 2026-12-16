@@ -14,45 +14,136 @@
 <style>
   :root {
     --fond: #04121c;
+    --degrade: radial-gradient(120% 90% at 20% 110%, #0b2a3a 0%, #04121c 55%, #000 100%);
     --encre: #e9eef0;
     --doux: #8fa6b2;
     --pale: #4d6673;
-    --eau: #1f6f8b;
     --eau-clair: #3fa7c4;
     --sable: #e8c48a;
     --trait: rgba(233, 238, 240, .14);
+    --eau-haut: rgba(63, 167, 196, .55);
+    --eau-bas: rgba(11, 58, 78, .9);
+    --anneau: rgba(233, 238, 240, .10);
+    --disque: rgba(255, 255, 255, .025);
+    --bord: rgba(233, 238, 240, .22);
+    --aiguille: #e8c48a;
+    --courbe-fond: rgba(63, 167, 196, .35);
+    --epaisseur: 1;
+    --graisse: 300;
+    --luminosite: 1;
   }
+
+  /* Jour : plein soleil. Fond blanc, encre noire, traits épais, aucune transparence. */
+  body.theme-jour {
+    --fond: #fff;
+    --degrade: #fff;
+    --encre: #000;
+    --doux: #111;
+    --pale: #2b2b2b;
+    --eau-clair: #0050b4;
+    --sable: #c42d00;
+    --trait: rgba(0, 0, 0, .55);
+    --eau-haut: #2f7fe0;
+    --eau-bas: #0b3f9c;
+    --anneau: transparent;
+    --disque: #fff;
+    --bord: #000;
+    --aiguille: #c42d00;
+    --courbe-fond: rgba(0, 80, 180, .30);
+    --epaisseur: 2;
+    --graisse: 600;
+  }
+
+  /* Nuit : noir pur (pixels OLED éteints), rouge sombre, intensité réduite, rien ne bouge. */
+  body.theme-nuit {
+    --fond: #000;
+    --degrade: #000;
+    --encre: #b8341a;
+    --doux: #8a2712;
+    --pale: #5c1a0c;
+    --eau-clair: #8a2712;
+    --sable: #b8341a;
+    --trait: rgba(184, 52, 26, .28);
+    --eau-haut: rgba(110, 28, 12, .55);
+    --eau-bas: rgba(50, 12, 5, .9);
+    --anneau: rgba(184, 52, 26, .18);
+    --disque: #000;
+    --bord: rgba(184, 52, 26, .35);
+    --aiguille: #b8341a;
+    --courbe-fond: rgba(110, 28, 12, .35);
+    --graisse: 300;
+    --luminosite: .55;
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; background: #000; overflow: hidden; }
+  html, body { height: 100%; background: var(--fond); overflow: hidden; }
   body {
     color: var(--encre);
     font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
     font-variant-numeric: tabular-nums;
     -webkit-user-select: none; user-select: none;
-    background: radial-gradient(120% 90% at 20% 110%, #0b2a3a 0%, var(--fond) 55%, #000 100%);
+    background: var(--degrade);
+    transition: background-color 1s;
   }
   #scene {
     position: fixed; inset: 0;
     padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
     display: grid; grid-template-columns: auto 1fr; gap: 4vmin; align-items: center;
     transition: opacity 2s, transform 8s ease-in-out;
+    opacity: var(--luminosite);
   }
-  body.nuit #scene { opacity: .42; }
 
   /* Cadran */
   #cadran { width: min(88vh, 46vw); height: min(88vh, 46vw); }
   #cadran text { font-family: inherit; fill: var(--doux); }
-  .graduation { stroke: var(--doux); stroke-width: 2; stroke-linecap: round; }
-  .graduation.fine { stroke: var(--pale); stroke-width: 1.2; }
+  .graduation { stroke: var(--doux); stroke-width: calc(2px * var(--epaisseur)); stroke-linecap: round; }
+  .graduation.fine { stroke: var(--pale); stroke-width: calc(1.2px * var(--epaisseur)); }
   .etiquette { font-size: 15px; letter-spacing: .14em; font-weight: 600; }
   .etiquette-heure { font-size: 13px; fill: var(--pale) !important; }
+  .eau-haut { stop-color: var(--eau-haut); }
+  .eau-bas { stop-color: var(--eau-bas); }
+  .anneau { fill: none; stroke: var(--anneau); stroke-width: calc(1px * var(--epaisseur)); }
+  .disque { fill: var(--disque); }
+  .bord { fill: none; stroke: var(--bord); stroke-width: calc(1.5px * var(--epaisseur)); }
+  .aiguille-trait { stroke: var(--aiguille); stroke-width: calc(3.5px * var(--epaisseur)); stroke-linecap: round; }
+  .aiguille-bout { fill: var(--aiguille); }
+  .pivot { fill: var(--fond); stroke: var(--aiguille); stroke-width: calc(3px * var(--epaisseur)); }
+  .dc-haut { stop-color: var(--courbe-fond); }
+  .dc-bas { stop-color: var(--courbe-fond); stop-opacity: 0; }
+  .courbe-ligne { fill: none; stroke: var(--eau-clair); stroke-width: calc(2px * var(--epaisseur)); }
+  .courbe-grille { stroke: var(--trait); stroke-opacity: .5; }
+  .courbe-pm { fill: var(--sable); }
+  .courbe-bm { fill: var(--doux); }
+  .courbe-maintenant { stroke: var(--sable); stroke-opacity: .6; stroke-dasharray: 2 3; }
+  .courbe-point { fill: var(--sable); }
   #aiguille { transition: transform 1.2s cubic-bezier(.3,.7,.3,1); }
   .vague { animation: houle 9s linear infinite; }
   .vague.b { animation-duration: 14s; animation-direction: reverse; opacity: .55; }
   @keyframes houle { from { transform: translateX(0); } to { transform: translateX(-200px); } }
-  #hauteur { font-size: 46px; font-weight: 300; fill: var(--encre) !important; }
+  #hauteur { font-size: 46px; font-weight: var(--graisse); fill: var(--encre) !important; }
   #hauteur-unite { font-size: 15px; fill: var(--doux) !important; }
   #sens { font-size: 14px; letter-spacing: .12em; fill: var(--sable) !important; }
+
+  /* Jour : texte plus gras, hauteur détourée en blanc pour rester lisible sur l'eau. */
+  body.theme-jour .etiquette { font-weight: 800; fill: #000; }
+  body.theme-jour .etiquette-heure { font-weight: 700; fill: #000 !important; }
+  body.theme-jour #hauteur, body.theme-jour #hauteur-unite { fill: #000 !important; stroke: #fff; stroke-width: 7px; paint-order: stroke; stroke-linejoin: round; }
+  body.theme-jour #sens { font-weight: 800; }
+  body.theme-jour .libelle, body.theme-jour .sous, body.theme-jour #coef-mot, body.theme-jour #date, body.theme-jour #port { font-weight: 600; }
+  body.theme-jour #coef-barre { height: 6px; }
+  body.theme-jour .vague.b { display: none; }
+  /* Nuit : rien ne bouge, aucune lueur, la date et la courbe s'effacent un peu. */
+  body.theme-nuit .vague { animation: none; }
+  body.theme-nuit .vague.b { display: none; }
+  body.theme-nuit #date, body.theme-nuit #courbe { opacity: .7; }
+
+  /* Message bref lors d'un changement de mode */
+  #annonce {
+    position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--encre); color: var(--fond); padding: 10px 18px; border-radius: 22px;
+    font-size: 16px; font-weight: 600; opacity: 0; transition: opacity .4s; pointer-events: none;
+  }
+  #annonce.visible { opacity: 1; }
 
   /* Panneau droit */
   #panneau { display: flex; flex-direction: column; gap: 2.6vh; min-width: 0; }
@@ -63,14 +154,14 @@
   }
   #port svg { width: .9em; height: .9em; fill: var(--sable); flex: none; }
   #port .distance { color: var(--pale); font-size: .8em; }
-  #heure { font-size: clamp(54px, 25vh, 150px); font-weight: 200; line-height: .9; letter-spacing: -.02em; }
+  #heure { font-size: clamp(54px, 25vh, 150px); font-weight: calc(var(--graisse) - 100); line-height: .9; letter-spacing: -.02em; }
   #date { font-size: clamp(14px, 4.4vh, 24px); color: var(--doux); }
 
   #infos { display: grid; grid-template-columns: auto 1fr 1fr; gap: 0; border-top: 1px solid var(--trait); border-bottom: 1px solid var(--trait); }
   #infos > div { padding: 1.8vh 2.2vw 1.8vh 0; }
   #infos > div + div { padding-left: 2.2vw; border-left: 1px solid var(--trait); }
   .libelle { font-size: clamp(10px, 2.8vh, 13px); letter-spacing: .14em; text-transform: uppercase; color: var(--pale); margin-bottom: .6vh; }
-  .valeur { font-size: clamp(20px, 7.5vh, 42px); font-weight: 300; line-height: 1.05; }
+  .valeur { font-size: clamp(20px, 7.5vh, 42px); font-weight: var(--graisse); line-height: 1.05; }
   .valeur { white-space: nowrap; }
   .valeur small { font-size: .45em; color: var(--doux); margin-left: .3em; }
   .sous { font-size: clamp(10px, 2.8vh, 13px); color: var(--doux); margin-top: .8vh; white-space: nowrap; }
@@ -83,7 +174,7 @@
 
   /* Choix du port */
   #choix {
-    position: fixed; inset: 0; background: rgba(0, 8, 14, .98); display: none;
+    position: fixed; inset: 0; background: var(--fond); display: none;
     padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 20px max(24px, env(safe-area-inset-left));
     overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
@@ -91,6 +182,10 @@
   #choix h2 { font-weight: 300; font-size: 26px; margin-bottom: 4px; }
   #choix p { color: var(--doux); font-size: 14px; margin-bottom: 14px; }
   #choix ul { list-style: none; columns: 2; column-gap: 28px; }
+  #choix h2 + p + ul, #choix #modes { margin-bottom: 22px; }
+  #modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; list-style: none; }
+  #modes button { border: 1px solid var(--trait); border-radius: 10px; padding: 12px 8px; justify-content: center; text-align: center; flex-direction: column; align-items: center; }
+  #modes button span { display: block; }
   #choix li { break-inside: avoid; }
   #choix button {
     width: 100%; text-align: left; background: none; border: 0; color: var(--encre);
@@ -111,6 +206,7 @@
     #infos > div + div { padding-left: 3vw; }
     #courbe { height: 11vh; }
     #choix ul { columns: 1; }
+    #modes { grid-template-columns: repeat(2, 1fr); }
     .sous { white-space: normal; }
   }
 </style>
@@ -121,29 +217,29 @@
     <defs>
       <clipPath id="disque"><circle r="150"/></clipPath>
       <linearGradient id="degrade-eau" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#3fa7c4" stop-opacity=".55"/>
-        <stop offset="1" stop-color="#0b3a4e" stop-opacity=".9"/>
+        <stop offset="0" class="eau-haut"/>
+        <stop offset="1" class="eau-bas"/>
       </linearGradient>
     </defs>
-    <circle r="186" fill="none" stroke="rgba(233,238,240,.10)" stroke-width="1"/>
-    <circle r="150" fill="rgba(255,255,255,.025)"/>
+    <circle r="186" class="anneau"/>
+    <circle r="150" class="disque"/>
     <g clip-path="url(#disque)">
       <g id="eau">
         <path class="vague b" fill="url(#degrade-eau)" d=""/>
         <path class="vague" fill="url(#degrade-eau)" d=""/>
       </g>
     </g>
-    <circle r="150" fill="none" stroke="rgba(233,238,240,.22)" stroke-width="1.5"/>
+    <circle r="150" class="bord"/>
     <g id="graduations"></g>
     <text class="etiquette" x="0" y="-160" text-anchor="middle">PLEINE MER</text>
     <text class="etiquette" x="0" y="174" text-anchor="middle">BASSE MER</text>
     <text class="etiquette" transform="translate(178 0) rotate(90)" text-anchor="middle">DESCENDANTE</text>
     <text class="etiquette" transform="translate(-178 0) rotate(-90)" text-anchor="middle">MONTANTE</text>
     <g id="aiguille">
-      <line x1="0" y1="22" x2="0" y2="-138" stroke="#e8c48a" stroke-width="3.5" stroke-linecap="round"/>
-      <circle cy="-138" r="5" fill="#e8c48a"/>
+      <line x1="0" y1="22" x2="0" y2="-138" class="aiguille-trait"/>
+      <circle cy="-138" r="5" class="aiguille-bout"/>
     </g>
-    <circle r="7" fill="#04121c" stroke="#e8c48a" stroke-width="3"/>
+    <circle r="7" class="pivot"/>
     <text id="sens" x="0" y="-48" text-anchor="middle"></text>
     <text id="hauteur" x="0" y="62" text-anchor="middle"></text>
     <text id="hauteur-unite" x="0" y="84" text-anchor="middle">mètres</text>
@@ -180,8 +276,12 @@
   </div>
 </div>
 
-<div id="choix" role="dialog" aria-label="Choix du port">
+<div id="annonce" role="status"></div>
+<div id="choix" role="dialog" aria-label="Réglages">
   <button id="fermer" aria-label="Fermer">×</button>
+  <h2>Affichage</h2>
+  <p>Un appui sur l'heure passe aussi d'un mode à l'autre.</p>
+  <ul id="modes"></ul>
   <h2>Port</h2>
   <p id="choix-aide">En automatique, l'horloge suit le port de référence le plus proche. Prédictions calculées dans l'appareil à partir des mesures REFMAR du SHOM (2025) ; hors effets météo, ne pas utiliser pour la navigation.</p>
   <ul id="liste"></ul>

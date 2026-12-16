@@ -9,6 +9,7 @@
 
   var etat = {
     mode: lire('maree.mode', 'auto'),   // 'auto' ou id du port
+    affichage: lire('maree.affichage', 'auto'), // 'auto', 'jour', 'standard', 'nuit'
     pos: lire('maree.pos', null),       // { lat, lon, t }
     port: null, cs: null, ex: [], exT: 0, coefs: {}, angle: null
   };
@@ -178,23 +179,77 @@
     function X(t) { return (t - t0) / (t1 - t0) * W; }
     function Y(h) { return bas - (h - min) / (max - min || 1) * (bas - haut); }
     var ligne = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1); }).join(' ');
-    var html = '<defs><linearGradient id="dc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fa7c4" stop-opacity=".35"/><stop offset="1" stop-color="#3fa7c4" stop-opacity="0"/></linearGradient></defs>';
+    var html = '<defs><linearGradient id="dc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="dc-haut"/><stop offset="1" class="dc-bas"/></linearGradient></defs>';
     html += '<path d="' + ligne + ' L' + W + ' ' + Hh + ' L0 ' + Hh + ' Z" fill="url(#dc)"/>';
-    html += '<path d="' + ligne + '" fill="none" stroke="#3fa7c4" stroke-width="2"/>';
+    html += '<path d="' + ligne + '" class="courbe-ligne"/>';
     [6, 12, 18].forEach(function (hh) {
       var x = X(t0 + hh * H);
-      html += '<line x1="' + x + '" y1="' + haut + '" x2="' + x + '" y2="' + Hh + '" stroke="rgba(233,238,240,.08)"/>';
+      html += '<line x1="' + x + '" y1="' + haut + '" x2="' + x + '" y2="' + Hh + '" class="courbe-grille"/>';
     });
     Tide.extremes(etat.cs, t0 - H, t1 + H).forEach(function (e) {
       if (e.t < t0 || e.t > t1) return;
       var x = X(e.t), y = Y(e.h);
-      html += '<circle cx="' + x + '" cy="' + y + '" r="2.5" fill="' + (e.high ? '#e8c48a' : '#8fa6b2') + '"/>';
+      html += '<circle cx="' + x + '" cy="' + y + '" r="2.5" class="' + (e.high ? 'courbe-pm' : 'courbe-bm') + '"/>';
       html += '<text x="' + x + '" y="' + (e.high ? y - 6 : y + 14) + '" text-anchor="middle">' + hm(e.t) + '</text>';
     });
     var xn = X(now), yn = Y(Tide.height(etat.cs, now));
-    html += '<line x1="' + xn + '" y1="' + haut + '" x2="' + xn + '" y2="' + bas + '" stroke="#e8c48a" stroke-opacity=".5" stroke-dasharray="2 3"/>';
-    html += '<circle cx="' + xn + '" cy="' + yn + '" r="5" fill="#e8c48a"/>';
+    html += '<line x1="' + xn + '" y1="' + haut + '" x2="' + xn + '" y2="' + bas + '" class="courbe-maintenant"/>';
+    html += '<circle cx="' + xn + '" cy="' + yn + '" r="5" class="courbe-point"/>';
     svg.innerHTML = html;
+  }
+
+  /* ---------- Soleil et mode d'affichage ---------- */
+  // Lever et coucher du soleil (équation du lever, précision ~1 min), sans réseau.
+  function soleil(ms, lat, lon) {
+    var r = Math.PI / 180, J = ms / 86400000 + 2440587.5;
+    var n = Math.round(J - 2451545.0 + 0.0008 - lon / 360) ;
+    var Js = n - lon / 360;
+    var M = (357.5291 + 0.98560028 * Js) % 360;
+    var C = 1.9148 * Math.sin(M * r) + 0.0200 * Math.sin(2 * M * r) + 0.0003 * Math.sin(3 * M * r);
+    var L = (M + C + 180 + 102.9372) % 360;
+    var Jt = 2451545.0 + Js + 0.0053 * Math.sin(M * r) - 0.0069 * Math.sin(2 * L * r);
+    var d = Math.asin(Math.sin(L * r) * Math.sin(23.4397 * r));
+    var cw = (Math.sin(-0.833 * r) - Math.sin(lat * r) * Math.sin(d)) / (Math.cos(lat * r) * Math.cos(d));
+    if (cw < -1 || cw > 1) return null;
+    var w = Math.acos(cw) / r / 360;
+    function ver(j) { return (j - 2440587.5) * 86400000; }
+    return { lever: ver(Jt - w), coucher: ver(Jt + w) };
+  }
+
+  var MODES = { auto: 'Auto (soleil)', jour: 'Jour', standard: 'Standard', nuit: 'Nuit' };
+  var ORDRE = ['auto', 'jour', 'standard', 'nuit'];
+  var CREPUSCULE = 40 * 60000; // 40 min de thème standard autour du lever et du coucher
+
+  function themeAuto(now) {
+    var lieu = etat.pos || etat.port;
+    var s = soleil(now, lieu.lat, lieu.lon);
+    if (!s) return 'standard';
+    if (now > s.lever + CREPUSCULE && now < s.coucher - CREPUSCULE) return 'jour';
+    if (now < s.lever - CREPUSCULE || now > s.coucher + CREPUSCULE) return 'nuit';
+    return 'standard';
+  }
+  var COULEUR_BARRE = { jour: '#ffffff', standard: '#04121c', nuit: '#000000' };
+  function appliquerTheme(now) {
+    var t = etat.affichage === 'auto' ? themeAuto(now) : etat.affichage;
+    var b = document.body;
+    if (b.getAttribute('data-theme') === t) return;
+    b.setAttribute('data-theme', t);
+    b.classList.toggle('theme-jour', t === 'jour');
+    b.classList.toggle('theme-nuit', t === 'nuit');
+    var meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', COULEUR_BARRE[t]);
+  }
+  var minuterieAnnonce = null;
+  function annoncer(txt) {
+    var a = $('annonce'); a.textContent = txt; a.classList.add('visible');
+    clearTimeout(minuterieAnnonce);
+    minuterieAnnonce = setTimeout(function () { a.classList.remove('visible'); }, 1800);
+  }
+  function changerAffichage(m) {
+    etat.affichage = m; ecrire('maree.affichage', m);
+    appliquerTheme(Date.now());
+    var effectif = document.body.getAttribute('data-theme');
+    annoncer('Affichage : ' + MODES[m] + (m === 'auto' ? ' · ' + MODES[effectif].toLowerCase() : ''));
   }
 
   /* ---------- Boucles ---------- */
@@ -203,8 +258,7 @@
     $('heure').textContent = fmtHeure.format(now);
     var dt = fmtDate.format(now);
     $('date').textContent = dt.charAt(0).toUpperCase() + dt.slice(1);
-    var h = now.getHours() + now.getMinutes() / 60;
-    document.body.classList.toggle('nuit', h >= 22.5 || h < 6.5);
+    if (etat.port) appliquerTheme(now.getTime());
   }
   function toutMettreAJour() {
     if (!etat.cs) return;
@@ -245,6 +299,15 @@
       };
       li.appendChild(b); ul.appendChild(li);
     }
+    var um = $('modes'); um.innerHTML = '';
+    ORDRE.forEach(function (m) {
+      var li = document.createElement('li'), b = document.createElement('button');
+      var aide = { auto: 'jour, nuit selon le soleil', jour: 'plein soleil', standard: 'sombre doux', nuit: 'rouge, sans éblouir' }[m];
+      b.innerHTML = MODES[m] + '<span>' + aide + '</span>';
+      if (etat.affichage === m) b.className = 'actif';
+      b.onclick = function () { changerAffichage(m); ouvrirChoix(); };
+      li.appendChild(b); um.appendChild(li);
+    });
     bouton('Automatique (GPS)', etat.pos ? plusProche(etat.pos).name : 'position inconnue', 'auto');
     liste.forEach(function (p) {
       bouton(p.name, etat.pos ? Math.round(distanceKm(etat.pos, p)) + ' km' : '', p.id);
@@ -254,14 +317,17 @@
 
   /* ---------- Démarrage ---------- */
   $('port').onclick = ouvrirChoix;
+  $('heure').onclick = function () {
+    changerAffichage(ORDRE[(ORDRE.indexOf(etat.affichage) + 1) % ORDRE.length]);
+  };
   $('fermer').onclick = function () { $('choix').classList.remove('ouvert'); };
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') { garderEveille(); majHorloge(); toutMettreAJour(); }
   });
   window.addEventListener('resize', function () { majCourbe(Date.now()); });
 
-  majHorloge();
   choisirPort();
+  majHorloge();
   demanderPosition();
   garderEveille();
   setInterval(majHorloge, 1000);
