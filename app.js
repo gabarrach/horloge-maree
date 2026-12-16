@@ -11,7 +11,8 @@
     mode: lire('maree.mode', 'auto'),   // 'auto' ou id du port
     force: lire('maree.force', null), // design forcé : { theme, jusqua } ; sinon automatique
     pos: lire('maree.pos', null),       // { lat, lon, t }
-    port: null, cs: null, ex: [], exT: 0, coefs: {}, angle: null
+    port: null, cs: null, ex: [], exT: 0, coefs: {}, angle: null,
+    apercu: null // autre date affichée : { jour: décalage en jours, minutes: heure fixée ou null (heure courante) }
   };
 
   function lire(k, def) { try { var v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } }
@@ -20,6 +21,8 @@
   /* ---------- Format ---------- */
   var fmtHeure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
   var fmtDate = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  var fmtDateAnnee = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  var fmtJourCourt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
   function hm(t) { return fmtHeure.format(new Date(t)); }
   function m(h) { return h.toFixed(2).replace('.', ','); }
   function duree(ms) {
@@ -64,7 +67,8 @@
 
   /* ---------- Calculs de marée ---------- */
   function extremes(now) {
-    if (now - etat.exT > 30 * 60000 || !etat.ex.length || etat.ex[etat.ex.length - 1].t < now + 24 * H) {
+    var ex = etat.ex;
+    if (Math.abs(now - etat.exT) > 30 * 60000 || !ex.length || ex[0].t > now - 24 * H || ex[ex.length - 1].t < now + 24 * H) {
       etat.ex = Tide.extremes(etat.cs, now - 30 * H, now + 54 * H);
       etat.exT = now;
     }
@@ -146,7 +150,7 @@
   /* ---------- Panneau ---------- */
   function motCoef(c) {
     if (c >= 100) return 'Grande marée';
-    if (c >= 95) return 'Vives-eaux d’équinoxe';
+    if (c >= 95) return 'Très vives-eaux';
     if (c >= 70) return 'Vives-eaux';
     if (c > 45) return 'Marée moyenne';
     return 'Mortes-eaux';
@@ -280,17 +284,89 @@
     appliquerTheme(now);
   }
 
+  /* ---------- Aperçu d'une autre date ---------- */
+  // Instant affiché : l'heure réelle, ou la date et l'heure choisies dans les menus.
+  function instant() {
+    var a = etat.apercu;
+    if (!a) return Date.now();
+    var d = new Date();
+    d.setDate(d.getDate() + a.jour);
+    if (a.minutes !== null) d.setHours(Math.floor(a.minutes / 60), a.minutes % 60, 0, 0);
+    return d.getTime();
+  }
+
+  // Menu des jours : un an, avec le coefficient le plus fort de chaque jour (Brest, une seule passe).
+  var JOURS = 366, joursFaits = '';
+  function remplirJours() {
+    var d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    var cle = d0.toDateString();
+    if (joursFaits === cle) return;
+    joursFaits = cle;
+    var t0 = d0.getTime(), fin = new Date(d0); fin.setDate(fin.getDate() + JOURS);
+    var ex = Tide.extremes(BREST, t0 - 15 * H, fin.getTime() + 15 * H), maxi = {};
+    for (var i = 1; i < ex.length - 1; i++) {
+      if (!ex[i].high) continue;
+      var bas = [ex[i - 1], ex[i + 1]].filter(function (e) { return !e.high; });
+      if (!bas.length) continue;
+      var bm = bas.reduce(function (s, e) { return s + e.h; }, 0) / bas.length;
+      var c = Math.round(Math.max(20, Math.min(120, (ex[i].h - bm) / 6.10 * 100)));
+      var k = new Date(ex[i].t).toDateString();
+      if (!(k in maxi) || c > maxi[k]) maxi[k] = c;
+    }
+    var sel = $('choix-jour'), html = '';
+    for (var j = 0; j < JOURS; j++) {
+      var d = new Date(d0); d.setDate(d.getDate() + j);
+      var nom = j === 0 ? 'Aujourd’hui' : j === 1 ? 'Demain' : fmtJourCourt.format(d);
+      if (j > 1 && d.getFullYear() !== d0.getFullYear()) nom += ' ' + d.getFullYear();
+      var c2 = maxi[d.toDateString()];
+      html += '<option value="' + j + '">' + nom + (c2 ? ' · coef ' + c2 : '') + '</option>';
+    }
+    sel.innerHTML = html;
+    synchroMenus();
+  }
+  function remplirHeures() {
+    var html = '<option value="">Maintenant</option>';
+    for (var mn = 0; mn < 1440; mn += 15) {
+      html += '<option value="' + mn + '">' + String(Math.floor(mn / 60)).padStart(2, '0') + ':' + String(mn % 60).padStart(2, '0') + '</option>';
+    }
+    $('choix-heure').innerHTML = html;
+  }
+  function synchroMenus() {
+    var a = etat.apercu;
+    $('choix-jour').value = String(a ? a.jour : 0);
+    $('choix-heure').value = a && a.minutes !== null ? String(a.minutes) : '';
+  }
+  // Retour automatique à l'heure réelle après 15 min sans toucher l'écran : c'est une horloge.
+  var minuterieApercu = null;
+  function regarder(jour, minutes) {
+    etat.apercu = jour === 0 && minutes === null ? null : { jour: jour, minutes: minutes };
+    document.body.classList.toggle('apercu', !!etat.apercu);
+    $('retour').hidden = !etat.apercu;
+    synchroMenus();
+    clearTimeout(minuterieApercu);
+    if (etat.apercu) {
+      minuterieApercu = setTimeout(function () { regarder(0, null); }, 15 * 60000);
+      var t = instant(), dt = fmtDateAnnee.format(new Date(t));
+      annoncer('Aperçu : ' + dt + ', ' + hm(t));
+    } else {
+      annoncer('Retour à l’heure actuelle');
+    }
+    majHorloge();
+    toutMettreAJour();
+  }
+
   /* ---------- Boucles ---------- */
   function majHorloge() {
-    var now = new Date();
+    var reel = new Date(), now = new Date(instant());
     $('heure').textContent = fmtHeure.format(now);
-    var dt = fmtDate.format(now);
+    var dt = (etat.apercu && now.getFullYear() !== reel.getFullYear() ? fmtDateAnnee : fmtDate).format(now);
     $('date').textContent = dt.charAt(0).toUpperCase() + dt.slice(1);
-    if (etat.port) appliquerTheme(now.getTime());
+    if (etat.port) appliquerTheme(reel.getTime()); // le design suit toujours le soleil réel
+    remplirJours();
   }
   function toutMettreAJour() {
     if (!etat.cs) return;
-    var now = Date.now(), e = encadrement(now);
+    var now = instant(), e = encadrement(now);
     if (!e.avant || !e.apres) return;
     var pm = majCadran(now, e);
     majPanneau(now, e, pm);
@@ -343,7 +419,15 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') { garderEveille(); majHorloge(); toutMettreAJour(); }
   });
-  window.addEventListener('resize', function () { majCourbe(Date.now()); });
+  window.addEventListener('resize', function () { majCourbe(instant()); });
+  $('choix-jour').onchange = function () {
+    regarder(+this.value, etat.apercu ? etat.apercu.minutes : null);
+  };
+  $('choix-heure').onchange = function () {
+    regarder(etat.apercu ? etat.apercu.jour : 0, this.value === '' ? null : +this.value);
+  };
+  $('retour').onclick = function () { regarder(0, null); };
+  remplirHeures();
 
   choisirPort();
   majHorloge();

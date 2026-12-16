@@ -11,6 +11,11 @@ Tout est calculé dans le téléphone : aucune connexion Internet n'est nécessa
 - la courbe de marée de la journée ;
 - le logo Korsair Software en haut à gauche, dans la variante adaptée au design (couleur le jour, blanc et or en originel, rouge atténué la nuit).
 
+## Voir la marée à une autre date
+- Toucher la date ouvre un menu déroulant des 366 prochains jours, chacun avec le plus fort coefficient de la journée, pour repérer les grandes marées.
+- Toucher l'heure ouvre un menu par quart d'heure ; « Maintenant » garde l'heure courante sur le jour choisi.
+- Tout l'affichage suit : cadran, hauteur, coefficient, prochaines marées, courbe. L'heure et la date passent en couleur d'accent ; le bouton « Maintenant » revient au direct, ce qui se fait aussi seul après 15 min sans toucher l'écran. Le design (jour ou nuit) suit toujours le soleil réel.
+
 ## Designs : originel, jour et nuit
 - **Automatique** : design jour du lever au coucher du soleil, design nuit le reste du temps. Le lever et le coucher sont calculés dans l'iPhone, sans réseau, pour la position GPS ou le port.
 - **Interrupteur à 3 positions** en haut de l'écran (vagues = originel, soleil = jour, lune = nuit) pour forcer un design. Le forçage dure jusqu'au prochain lever ou coucher du soleil, puis l'automatique reprend ; à côté, « → 17:12 » indique sa fin, « auto » l'absence de forçage. Choisir le design que l'automatique afficherait de toute façon annule le forçage.

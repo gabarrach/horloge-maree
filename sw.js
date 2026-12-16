@@ -1,5 +1,5 @@
 // Garde tous les fichiers dans l'iPhone : l'horloge fonctionne ensuite sans réseau.
-var VERSION = 'maree-v10';
+var VERSION = 'maree-v11';
 var FICHIERS = ['./', 'index.html', 'app.js', 'tide-core.js', 'ports.js', 'manifest.webmanifest', 'icone-180.png', 'icone-512.png', 'logo-korsair.png', 'logo-korsair-negatif.png'];
 
 self.addEventListener('install', function (e) {

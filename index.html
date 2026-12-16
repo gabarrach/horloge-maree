@@ -202,6 +202,24 @@
   #heure { font-size: clamp(54px, 25vh, 150px); font-weight: calc(var(--graisse) - 100); line-height: .9; letter-spacing: -.02em; }
   #date { font-size: clamp(14px, 4.4vh, 24px); color: var(--doux); }
 
+  /* Aperçu d'une autre date : menus déroulants natifs posés, invisibles, sur l'heure et la date */
+  .deroulant { position: relative; display: inline-flex; align-items: center; gap: .35em; cursor: pointer; }
+  .deroulant select {
+    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
+    font-size: 16px; -webkit-appearance: none; appearance: none; cursor: pointer;
+  }
+  #date-ligne { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #date-zone { color: var(--doux); }
+  .chevron { width: clamp(12px, 3.4vh, 18px); height: clamp(12px, 3.4vh, 18px); fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; opacity: .75; flex: none; }
+  #retour {
+    display: inline-flex; align-items: center; gap: 6px; background: none; cursor: pointer;
+    border: calc(1.5px * var(--epaisseur)) solid var(--sable); color: var(--sable); border-radius: 999px;
+    padding: 4px 12px 4px 9px; font: inherit; font-size: 13px; font-weight: 600;
+  }
+  #retour[hidden] { display: none; }
+  #retour svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  body.apercu #heure, body.apercu #date, body.apercu #date-zone { color: var(--sable); }
+
   #infos { display: grid; grid-template-columns: auto 1fr 1fr; gap: 0; border-top: 1px solid var(--trait); border-bottom: 1px solid var(--trait); }
   #infos > div { padding: 1.8vh 2.2vw 1.8vh 0; }
   #infos > div + div { padding-left: 2.2vw; border-left: 1px solid var(--trait); }
@@ -316,8 +334,20 @@
       </div>
     </div>
     <div>
-      <div id="heure">--:--</div>
-      <div id="date"></div>
+      <div class="deroulant" id="heure-zone">
+        <div id="heure">--:--</div>
+        <select id="choix-heure" aria-label="Heure de l'aperçu"></select>
+      </div>
+      <div id="date-ligne">
+        <span class="deroulant" id="date-zone">
+          <span id="date"></span>
+          <svg class="chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          <select id="choix-jour" aria-label="Date de l'aperçu"></select>
+        </span>
+        <button id="retour" hidden>
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Maintenant
+        </button>
+      </div>
     </div>
     <div id="infos">
       <div>
