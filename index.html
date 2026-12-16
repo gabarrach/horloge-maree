@@ -71,6 +71,7 @@
   #infos > div + div { padding-left: 2.2vw; border-left: 1px solid var(--trait); }
   .libelle { font-size: clamp(10px, 2.8vh, 13px); letter-spacing: .14em; text-transform: uppercase; color: var(--pale); margin-bottom: .6vh; }
   .valeur { font-size: clamp(20px, 7.5vh, 42px); font-weight: 300; line-height: 1.05; }
+  .valeur { white-space: nowrap; }
   .valeur small { font-size: .45em; color: var(--doux); margin-left: .3em; }
   .sous { font-size: clamp(10px, 2.8vh, 13px); color: var(--doux); margin-top: .8vh; white-space: nowrap; }
   #coef-barre { height: 4px; border-radius: 2px; background: var(--trait); margin-top: 1vh; overflow: hidden; }
@@ -101,11 +102,15 @@
 
   /* Portrait : on empile */
   @media (orientation: portrait) {
-    #scene { grid-template-columns: 1fr; grid-template-rows: auto 1fr; justify-items: center; align-content: center; }
-    #cadran { width: min(86vw, 50vh); height: min(86vw, 50vh); }
-    #panneau { width: 100%; }
-    #heure { font-size: clamp(54px, 18vw, 120px); }
-    #courbe { height: 12vh; }
+    #scene { grid-template-columns: 1fr; grid-template-rows: auto auto; justify-items: center; align-content: center; gap: 2vh; }
+    #cadran { width: min(82vw, 40vh); height: min(82vw, 40vh); }
+    #panneau { width: 100%; gap: 1.6vh; }
+    #heure { font-size: clamp(48px, 16vw, 110px); }
+    .valeur { font-size: clamp(18px, 6.4vw, 34px); }
+    #infos > div { padding-right: 3vw; }
+    #infos > div + div { padding-left: 3vw; }
+    #courbe { height: 11vh; }
+    #choix ul { columns: 1; }
   }
 </style>
 </head>
