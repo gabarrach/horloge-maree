@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Horloge à marée</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Marée">
+<meta name="theme-color" content="#04121c">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    --fond: #04121c;
+    --encre: #e9eef0;
+    --doux: #8fa6b2;
+    --pale: #4d6673;
+    --eau: #1f6f8b;
+    --eau-clair: #3fa7c4;
+    --sable: #e8c48a;
+    --trait: rgba(233, 238, 240, .14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  body {
+    color: var(--encre);
+    font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+    font-variant-numeric: tabular-nums;
+    -webkit-user-select: none; user-select: none;
+    background: radial-gradient(120% 90% at 20% 110%, #0b2a3a 0%, var(--fond) 55%, #000 100%);
+  }
+  #scene {
+    position: fixed; inset: 0;
+    padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    display: grid; grid-template-columns: auto 1fr; gap: 4vmin; align-items: center;
+    transition: opacity 2s, transform 8s ease-in-out;
+  }
+  body.nuit #scene { opacity: .42; }
+
+  /* Cadran */
+  #cadran { width: min(88vh, 46vw); height: min(88vh, 46vw); }
+  #cadran text { font-family: inherit; fill: var(--doux); }
+  .graduation { stroke: var(--doux); stroke-width: 2; stroke-linecap: round; }
+  .graduation.fine { stroke: var(--pale); stroke-width: 1.2; }
+  .etiquette { font-size: 15px; letter-spacing: .14em; font-weight: 600; }
+  .etiquette-heure { font-size: 13px; fill: var(--pale) !important; }
+  #aiguille { transition: transform 1.2s cubic-bezier(.3,.7,.3,1); }
+  .vague { animation: houle 9s linear infinite; }
+  .vague.b { animation-duration: 14s; animation-direction: reverse; opacity: .55; }
+  @keyframes houle { from { transform: translateX(0); } to { transform: translateX(-200px); } }
+  #hauteur { font-size: 46px; font-weight: 300; fill: var(--encre) !important; }
+  #hauteur-unite { font-size: 15px; fill: var(--doux) !important; }
+  #sens { font-size: 14px; letter-spacing: .12em; fill: var(--sable) !important; }
+
+  /* Panneau droit */
+  #panneau { display: flex; flex-direction: column; gap: 2.6vh; min-width: 0; }
+  #port {
+    display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+    font-size: clamp(15px, 4.2vh, 22px); color: var(--doux); letter-spacing: .02em;
+    background: none; border: 0; padding: 4px 0; cursor: pointer;
+  }
+  #port svg { width: .9em; height: .9em; fill: var(--sable); flex: none; }
+  #port .distance { color: var(--pale); font-size: .8em; }
+  #heure { font-size: clamp(54px, 25vh, 150px); font-weight: 200; line-height: .9; letter-spacing: -.02em; }
+  #date { font-size: clamp(14px, 4.4vh, 24px); color: var(--doux); }
+
+  #infos { display: grid; grid-template-columns: auto 1fr 1fr; gap: 0; border-top: 1px solid var(--trait); border-bottom: 1px solid var(--trait); }
+  #infos > div { padding: 1.8vh 2.2vw 1.8vh 0; }
+  #infos > div + div { padding-left: 2.2vw; border-left: 1px solid var(--trait); }
+  .libelle { font-size: clamp(10px, 2.8vh, 13px); letter-spacing: .14em; text-transform: uppercase; color: var(--pale); margin-bottom: .6vh; }
+  .valeur { font-size: clamp(20px, 7.5vh, 42px); font-weight: 300; line-height: 1.05; }
+  .valeur small { font-size: .45em; color: var(--doux); margin-left: .3em; }
+  .sous { font-size: clamp(10px, 2.8vh, 13px); color: var(--doux); margin-top: .8vh; white-space: nowrap; }
+  #coef-barre { height: 4px; border-radius: 2px; background: var(--trait); margin-top: 1vh; overflow: hidden; }
+  #coef-barre i { display: block; height: 100%; background: linear-gradient(90deg, var(--eau-clair), var(--sable)); border-radius: 2px; }
+  #coef-mot { font-size: clamp(10px, 2.6vh, 13px); color: var(--doux); margin-top: .6vh; }
+
+  #courbe { width: 100%; height: 19vh; display: block; overflow: visible; }
+  #courbe text { font-size: 11px; fill: var(--pale); }
+
+  /* Choix du port */
+  #choix {
+    position: fixed; inset: 0; background: rgba(0, 8, 14, .98); display: none;
+    padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 20px max(24px, env(safe-area-inset-left));
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  #choix.ouvert { display: block; }
+  #choix h2 { font-weight: 300; font-size: 26px; margin-bottom: 4px; }
+  #choix p { color: var(--doux); font-size: 14px; margin-bottom: 14px; }
+  #choix ul { list-style: none; columns: 2; column-gap: 28px; }
+  #choix li { break-inside: avoid; }
+  #choix button {
+    width: 100%; text-align: left; background: none; border: 0; color: var(--encre);
+    border-bottom: 1px solid var(--trait); padding: 12px 2px; font-size: 17px; display: flex; justify-content: space-between; gap: 10px;
+  }
+  #choix button span { color: var(--pale); font-size: 14px; }
+  #choix button.actif { color: var(--sable); }
+  #fermer { position: fixed; top: max(14px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right)); background: none; border: 0; color: var(--doux); font-size: 30px; line-height: 1; }
+
+  /* Portrait : on empile */
+  @media (orientation: portrait) {
+    #scene { grid-template-columns: 1fr; grid-template-rows: auto 1fr; justify-items: center; align-content: center; }
+    #cadran { width: min(86vw, 50vh); height: min(86vw, 50vh); }
+    #panneau { width: 100%; }
+    #heure { font-size: clamp(54px, 18vw, 120px); }
+    #courbe { height: 12vh; }
+  }
+</style>
+</head>
+<body>
+<div id="scene">
+  <svg id="cadran" viewBox="-200 -200 400 400" aria-label="Cadran de marée">
+    <defs>
+      <clipPath id="disque"><circle r="150"/></clipPath>
+      <linearGradient id="degrade-eau" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3fa7c4" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#0b3a4e" stop-opacity=".9"/>
+      </linearGradient>
+    </defs>
+    <circle r="186" fill="none" stroke="rgba(233,238,240,.10)" stroke-width="1"/>
+    <circle r="150" fill="rgba(255,255,255,.025)"/>
+    <g clip-path="url(#disque)">
+      <g id="eau">
+        <path class="vague b" fill="url(#degrade-eau)" d=""/>
+        <path class="vague" fill="url(#degrade-eau)" d=""/>
+      </g>
+    </g>
+    <circle r="150" fill="none" stroke="rgba(233,238,240,.22)" stroke-width="1.5"/>
+    <g id="graduations"></g>
+    <text class="etiquette" x="0" y="-160" text-anchor="middle">PLEINE MER</text>
+    <text class="etiquette" x="0" y="174" text-anchor="middle">BASSE MER</text>
+    <text class="etiquette" transform="translate(178 0) rotate(90)" text-anchor="middle">DESCENDANTE</text>
+    <text class="etiquette" transform="translate(-178 0) rotate(-90)" text-anchor="middle">MONTANTE</text>
+    <g id="aiguille">
+      <line x1="0" y1="22" x2="0" y2="-138" stroke="#e8c48a" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cy="-138" r="5" fill="#e8c48a"/>
+    </g>
+    <circle r="7" fill="#04121c" stroke="#e8c48a" stroke-width="3"/>
+    <text id="sens" x="0" y="-48" text-anchor="middle"></text>
+    <text id="hauteur" x="0" y="62" text-anchor="middle"></text>
+    <text id="hauteur-unite" x="0" y="84" text-anchor="middle">mètres</text>
+  </svg>
+
+  <div id="panneau">
+    <button id="port" aria-label="Changer de port">
+      <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+      <span id="port-nom">Saint-Malo</span><span class="distance" id="port-distance"></span>
+    </button>
+    <div>
+      <div id="heure">--:--</div>
+      <div id="date"></div>
+    </div>
+    <div id="infos">
+      <div>
+        <div class="libelle">Coefficient</div>
+        <div class="valeur" id="coef">--</div>
+        <div id="coef-barre"><i id="coef-jauge" style="width:0"></i></div>
+        <div id="coef-mot"></div>
+      </div>
+      <div>
+        <div class="libelle" id="prochain1-lib">Pleine mer</div>
+        <div class="valeur" id="prochain1">--</div>
+        <div id="prochain1-h" class="sous"></div>
+      </div>
+      <div>
+        <div class="libelle" id="prochain2-lib">Basse mer</div>
+        <div class="valeur" id="prochain2">--</div>
+        <div id="prochain2-h" class="sous"></div>
+      </div>
+    </div>
+    <svg id="courbe" preserveAspectRatio="none"></svg>
+  </div>
+</div>
+
+<div id="choix" role="dialog" aria-label="Choix du port">
+  <button id="fermer" aria-label="Fermer">×</button>
+  <h2>Port</h2>
+  <p id="choix-aide">En automatique, l'horloge suit le port de référence le plus proche. Prédictions calculées dans l'appareil à partir des mesures REFMAR du SHOM (2025) ; hors effets météo, ne pas utiliser pour la navigation.</p>
+  <ul id="liste"></ul>
+</div>
+
+<script src="tide-core.js"></script>
+<script src="ports.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
