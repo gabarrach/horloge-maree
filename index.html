@@ -137,6 +137,17 @@
   body.theme-nuit .vague.b { display: none; }
   body.theme-nuit #date, body.theme-nuit #courbe { opacity: .7; }
 
+  /* Logo Korsair Software, en haut à gauche ; variante selon le design */
+  #logo {
+    position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left));
+    height: 28px; pointer-events: none;
+  }
+  #logo img { height: 100%; width: auto; display: block; }
+  #logo .clair { display: none; }
+  body.theme-jour #logo .clair { display: block; }
+  body.theme-jour #logo .sombre { display: none; }
+  body.theme-nuit #logo { filter: grayscale(1) sepia(1) saturate(6) hue-rotate(-35deg) brightness(.6); }
+
   /* Message bref lors d'un changement de mode */
   #annonce {
     position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -236,14 +247,20 @@
     #infos > div + div { padding-left: 3vw; }
     #courbe { height: 11vh; }
     #choix ul { columns: 1; }
-    #scene { padding-top: calc(max(14px, env(safe-area-inset-top)) + 52px); }
-    #reglage-theme { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 0; right: 0; justify-content: center; }
+    #scene { padding-top: calc(max(14px, env(safe-area-inset-top)) + 64px); }
+    #reglage-theme { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); flex-direction: column-reverse; align-items: flex-end; gap: 3px; }
+    #inter-info { font-size: 11px; padding-right: 10px; }
+    #logo { top: calc(max(12px, env(safe-area-inset-top)) + 6px); left: max(14px, env(safe-area-inset-left)); }
     .sous { white-space: normal; }
   }
 </style>
 </head>
 <body>
 <div id="scene">
+  <div id="logo" role="img" aria-label="Korsair Software">
+    <img class="sombre" src="logo-korsair-negatif.png" alt="">
+    <img class="clair" src="logo-korsair.png" alt="">
+  </div>
   <svg id="cadran" viewBox="-200 -200 400 400" aria-label="Cadran de marée">
     <defs>
       <clipPath id="disque"><circle r="150"/></clipPath>
@@ -328,7 +345,7 @@
 <div id="choix" role="dialog" aria-label="Choix du port">
   <button id="fermer" aria-label="Fermer">×</button>
   <h2>Port</h2>
-  <p id="choix-aide">En automatique, l'horloge suit le port de référence le plus proche. Prédictions calculées dans l'appareil à partir des mesures REFMAR du SHOM (2025) ; hors effets météo, ne pas utiliser pour la navigation.</p>
+  <p id="choix-aide">En automatique, l'horloge suit le port de référence le plus proche. Prédictions calculées dans l'appareil à partir des mesures REFMAR du SHOM ; hors effets météo, ne pas utiliser pour la navigation.</p>
   <ul id="liste"></ul>
 </div>
 
