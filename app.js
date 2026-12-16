@@ -9,7 +9,7 @@
 
   var etat = {
     mode: lire('maree.mode', 'auto'),   // 'auto' ou id du port
-    affichage: lire('maree.affichage', 'auto'), // 'auto', 'jour', 'standard', 'nuit'
+    force: lire('maree.force', null), // design forcé : { theme, jusqua } ; sinon automatique
     pos: lire('maree.pos', null),       // { lat, lon, t }
     port: null, cs: null, ex: [], exT: 0, coefs: {}, angle: null
   };
@@ -216,22 +216,34 @@
     return { lever: ver(Jt - w), coucher: ver(Jt + w) };
   }
 
-  var MODES = { auto: 'Auto (soleil)', jour: 'Jour', standard: 'Standard', nuit: 'Nuit' };
-  var ORDRE = ['auto', 'jour', 'standard', 'nuit'];
-  var CREPUSCULE = 40 * 60000; // 40 min de thème standard autour du lever et du coucher
+  var NOMS = { originel: 'Originel', jour: 'Jour', nuit: 'Nuit' };
+  var POSITIONS = ['originel', 'jour', 'nuit'];
 
+  function lieu() { return etat.pos || etat.port; }
+  // Automatique : jour du lever au coucher du soleil, nuit le reste du temps.
   function themeAuto(now) {
-    var lieu = etat.pos || etat.port;
-    var s = soleil(now, lieu.lat, lieu.lon);
-    if (!s) return 'standard';
-    if (now > s.lever + CREPUSCULE && now < s.coucher - CREPUSCULE) return 'jour';
-    if (now < s.lever - CREPUSCULE || now > s.coucher + CREPUSCULE) return 'nuit';
-    return 'standard';
+    var s = soleil(now, lieu().lat, lieu().lon);
+    if (!s) return 'originel';
+    return now >= s.lever && now < s.coucher ? 'jour' : 'nuit';
   }
-  var COULEUR_BARRE = { jour: '#ffffff', standard: '#04121c', nuit: '#000000' };
+  // Prochain lever ou coucher : fin d'un forçage.
+  function prochainSoleil(now) {
+    var s = soleil(now, lieu().lat, lieu().lon);
+    if (!s) return { t: now + 12 * H, quoi: 'dans 12 h' };
+    if (now < s.lever) return { t: s.lever, quoi: 'lever' };
+    if (now < s.coucher) return { t: s.coucher, quoi: 'coucher' };
+    var d = soleil(now + 24 * H, lieu().lat, lieu().lon);
+    return { t: d ? d.lever : now + 12 * H, quoi: 'lever' };
+  }
+  function themeActuel(now) {
+    if (etat.force && now >= etat.force.jusqua) { etat.force = null; ecrire('maree.force', null); }
+    return etat.force ? etat.force.theme : themeAuto(now);
+  }
+
+  var COULEUR_BARRE = { jour: '#ffffff', originel: '#04121c', nuit: '#000000' };
   function appliquerTheme(now) {
-    var t = etat.affichage === 'auto' ? themeAuto(now) : etat.affichage;
-    var b = document.body;
+    var t = themeActuel(now), b = document.body;
+    majInterrupteur(t);
     if (b.getAttribute('data-theme') === t) return;
     b.setAttribute('data-theme', t);
     b.classList.toggle('theme-jour', t === 'jour');
@@ -239,17 +251,33 @@
     var meta = document.querySelector('meta[name=theme-color]');
     if (meta) meta.setAttribute('content', COULEUR_BARRE[t]);
   }
+  function majInterrupteur(t) {
+    var i = POSITIONS.indexOf(t);
+    $('interrupteur').setAttribute('data-pos', i);
+    [].forEach.call($('interrupteur').querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-checked', b.getAttribute('data-theme') === t ? 'true' : 'false');
+    });
+    $('inter-info').textContent = etat.force ? '→ ' + hm(etat.force.jusqua) : 'auto';
+  }
   var minuterieAnnonce = null;
   function annoncer(txt) {
     var a = $('annonce'); a.textContent = txt; a.classList.add('visible');
     clearTimeout(minuterieAnnonce);
-    minuterieAnnonce = setTimeout(function () { a.classList.remove('visible'); }, 1800);
+    minuterieAnnonce = setTimeout(function () { a.classList.remove('visible'); }, 2200);
   }
-  function changerAffichage(m) {
-    etat.affichage = m; ecrire('maree.affichage', m);
-    appliquerTheme(Date.now());
-    var effectif = document.body.getAttribute('data-theme');
-    annoncer('Affichage : ' + MODES[m] + (m === 'auto' ? ' · ' + MODES[effectif].toLowerCase() : ''));
+  // Interrupteur : forcer un design jusqu'au prochain lever ou coucher du soleil.
+  function forcer(t) {
+    var now = Date.now();
+    if (t === themeAuto(now)) {
+      etat.force = null;
+      annoncer('Design ' + NOMS[t].toLowerCase() + ' · automatique selon le soleil');
+    } else {
+      var p = prochainSoleil(now);
+      etat.force = { theme: t, jusqua: p.t };
+      annoncer('Design ' + NOMS[t].toLowerCase() + ' forcé jusqu’au ' + p.quoi + ' du soleil (' + hm(p.t) + ')');
+    }
+    ecrire('maree.force', etat.force);
+    appliquerTheme(now);
   }
 
   /* ---------- Boucles ---------- */
@@ -299,15 +327,6 @@
       };
       li.appendChild(b); ul.appendChild(li);
     }
-    var um = $('modes'); um.innerHTML = '';
-    ORDRE.forEach(function (m) {
-      var li = document.createElement('li'), b = document.createElement('button');
-      var aide = { auto: 'jour, nuit selon le soleil', jour: 'plein soleil', standard: 'sombre doux', nuit: 'rouge, sans éblouir' }[m];
-      b.innerHTML = MODES[m] + '<span>' + aide + '</span>';
-      if (etat.affichage === m) b.className = 'actif';
-      b.onclick = function () { changerAffichage(m); ouvrirChoix(); };
-      li.appendChild(b); um.appendChild(li);
-    });
     bouton('Automatique (GPS)', etat.pos ? plusProche(etat.pos).name : 'position inconnue', 'auto');
     liste.forEach(function (p) {
       bouton(p.name, etat.pos ? Math.round(distanceKm(etat.pos, p)) + ' km' : '', p.id);
@@ -317,9 +336,9 @@
 
   /* ---------- Démarrage ---------- */
   $('port').onclick = ouvrirChoix;
-  $('heure').onclick = function () {
-    changerAffichage(ORDRE[(ORDRE.indexOf(etat.affichage) + 1) % ORDRE.length]);
-  };
+  [].forEach.call($('interrupteur').querySelectorAll('button'), function (b) {
+    b.onclick = function () { forcer(b.getAttribute('data-theme')); };
+  });
   $('fermer').onclick = function () { $('choix').classList.remove('ouvert'); };
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') { garderEveille(); majHorloge(); toutMettreAJour(); }

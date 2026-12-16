@@ -10,11 +10,11 @@ Tout est calculé dans le téléphone : aucune connexion Internet n'est nécessa
 - les deux prochaines pleine et basse mer, avec heure, hauteur et compte à rebours ;
 - la courbe de marée de la journée.
 
-## Modes d'affichage
-Un appui sur l'heure passe au mode suivant ; ils sont aussi dans les réglages (appui sur le nom du port).
-- **Auto (soleil)** : par défaut. Jour entre le lever et le coucher du soleil, nuit le reste du temps, et standard pendant 40 min autour de chacun. Le lever et le coucher sont calculés dans l'iPhone pour la position GPS ou le port.
+## Designs : originel, jour et nuit
+- **Automatique** : design jour du lever au coucher du soleil, design nuit le reste du temps. Le lever et le coucher sont calculés dans l'iPhone, sans réseau, pour la position GPS ou le port.
+- **Interrupteur à 3 positions** en haut de l'écran (vagues = originel, soleil = jour, lune = nuit) pour forcer un design. Le forçage dure jusqu'au prochain lever ou coucher du soleil, puis l'automatique reprend ; à côté, « → 17:12 » indique sa fin, « auto » l'absence de forçage. Choisir le design que l'automatique afficherait de toute façon annule le forçage.
+- **Originel** : le thème sombre d'origine.
 - **Jour** : pour le plein soleil. Fond blanc, texte noir épais, traits et aiguille élargis, hauteur détourée pour rester lisible sur l'eau.
-- **Standard** : le thème sombre d'origine.
 - **Nuit** : pour ne pas éblouir. Noir pur (pixels OLED éteints), rouge sombre à intensité réduite, aucune animation.
 
 Une page web ne peut pas régler la luminosité de l'écran. Pour en profiter pleinement, laisser la luminosité automatique activée (Réglages › Accessibilité › Affichage et taille du texte › Luminosité automatique) : l'iPhone pousse l'écran au maximum au soleil et le baisse la nuit.
@@ -44,7 +44,7 @@ Ne pas utiliser pour la navigation.
 ## Fichiers
 - `tide-core.js` : moteur harmonique (41 constituantes, corrections nodales de Schureman), extrêmes, coefficient ;
 - `ports.js` : constantes harmoniques des ports (18 Ko) ;
-- `app.js`, `index.html` : affichage, GPS, modes jour, standard et nuit selon le soleil, décalage anti-marquage OLED ;
+- `app.js`, `index.html` : affichage, GPS, designs originel, jour et nuit, interrupteur et bascule au lever et au coucher du soleil, décalage anti-marquage OLED ;
 - `sw.js`, `manifest.webmanifest`, `icone-*.png` : installation et fonctionnement hors ligne ;
 - `outils/ajuster.mjs` : recalcule `ports.js` à partir des mesures horaires REFMAR ;
 - `outils/icone.py` : dessine les icônes.

@@ -145,6 +145,36 @@
   }
   #annonce.visible { opacity: 1; }
 
+  /* En-tête : port à gauche, interrupteur de design à droite */
+  #entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #reglage-theme { display: flex; align-items: center; gap: 10px; flex: none; }
+  #inter-info { font-size: 12px; color: var(--pale); letter-spacing: .04em; white-space: nowrap; }
+  #interrupteur {
+    position: relative; display: grid; grid-template-columns: repeat(3, 1fr);
+    border: calc(1px * var(--epaisseur)) solid var(--trait); border-radius: 999px; padding: 3px;
+    background: var(--disque);
+  }
+  #interrupteur .curseur {
+    position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3);
+    border-radius: 999px; background: var(--sable); transition: transform .35s cubic-bezier(.3,.7,.3,1);
+  }
+  #interrupteur[data-pos="1"] .curseur { transform: translateX(100%); }
+  #interrupteur[data-pos="2"] .curseur { transform: translateX(200%); }
+  #interrupteur button {
+    position: relative; display: flex; align-items: center; justify-content: center; gap: 5px;
+    background: none; border: 0; color: var(--doux); font: inherit; font-size: 13px; font-weight: 600;
+    padding: 6px 9px; min-height: 32px; cursor: pointer; transition: color .35s;
+  }
+  /* Paysage : icônes seules pour laisser la place au nom du port */
+  @media (orientation: landscape) {
+    #interrupteur button span { display: none; }
+    #interrupteur button { padding: 6px 12px; }
+  }
+  #interrupteur button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex: none; }
+  #interrupteur button[data-theme="nuit"] svg { fill: currentColor; stroke: none; }
+  #interrupteur button[aria-checked="true"] { color: var(--fond); }
+  body.theme-jour #inter-info { color: #000; font-weight: 600; }
+
   /* Panneau droit */
   #panneau { display: flex; flex-direction: column; gap: 2.6vh; min-width: 0; }
   #port {
@@ -154,6 +184,10 @@
   }
   #port svg { width: .9em; height: .9em; fill: var(--sable); flex: none; }
   #port .distance { color: var(--pale); font-size: .8em; }
+  #entete #port { min-width: 0; flex: 1 1 auto; white-space: nowrap; }
+  #entete #port { overflow: hidden; }
+  #port-nom { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #port .distance { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   #heure { font-size: clamp(54px, 25vh, 150px); font-weight: calc(var(--graisse) - 100); line-height: .9; letter-spacing: -.02em; }
   #date { font-size: clamp(14px, 4.4vh, 24px); color: var(--doux); }
 
@@ -182,10 +216,6 @@
   #choix h2 { font-weight: 300; font-size: 26px; margin-bottom: 4px; }
   #choix p { color: var(--doux); font-size: 14px; margin-bottom: 14px; }
   #choix ul { list-style: none; columns: 2; column-gap: 28px; }
-  #choix h2 + p + ul, #choix #modes { margin-bottom: 22px; }
-  #modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; list-style: none; }
-  #modes button { border: 1px solid var(--trait); border-radius: 10px; padding: 12px 8px; justify-content: center; text-align: center; flex-direction: column; align-items: center; }
-  #modes button span { display: block; }
   #choix li { break-inside: avoid; }
   #choix button {
     width: 100%; text-align: left; background: none; border: 0; color: var(--encre);
@@ -206,7 +236,8 @@
     #infos > div + div { padding-left: 3vw; }
     #courbe { height: 11vh; }
     #choix ul { columns: 1; }
-    #modes { grid-template-columns: repeat(2, 1fr); }
+    #scene { padding-top: calc(max(14px, env(safe-area-inset-top)) + 52px); }
+    #reglage-theme { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 0; right: 0; justify-content: center; }
     .sous { white-space: normal; }
   }
 </style>
@@ -246,10 +277,27 @@
   </svg>
 
   <div id="panneau">
-    <button id="port" aria-label="Changer de port">
-      <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
-      <span id="port-nom">Saint-Malo</span><span class="distance" id="port-distance"></span>
-    </button>
+    <div id="entete">
+      <button id="port" aria-label="Changer de port">
+        <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+        <span id="port-nom">Saint-Malo</span><span class="distance" id="port-distance"></span>
+      </button>
+      <div id="reglage-theme">
+        <span id="inter-info">auto</span>
+        <div id="interrupteur" role="radiogroup" aria-label="Design" data-pos="0">
+          <i class="curseur"></i>
+          <button role="radio" data-theme="originel" aria-label="Design originel">
+            <svg viewBox="0 0 24 24"><path d="M2 14c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg><span>Originel</span>
+          </button>
+          <button role="radio" data-theme="jour" aria-label="Design jour">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg><span>Jour</span>
+          </button>
+          <button role="radio" data-theme="nuit" aria-label="Design nuit">
+            <svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span>Nuit</span>
+          </button>
+        </div>
+      </div>
+    </div>
     <div>
       <div id="heure">--:--</div>
       <div id="date"></div>
@@ -277,11 +325,8 @@
 </div>
 
 <div id="annonce" role="status"></div>
-<div id="choix" role="dialog" aria-label="Réglages">
+<div id="choix" role="dialog" aria-label="Choix du port">
   <button id="fermer" aria-label="Fermer">×</button>
-  <h2>Affichage</h2>
-  <p>Un appui sur l'heure passe aussi d'un mode à l'autre.</p>
-  <ul id="modes"></ul>
   <h2>Port</h2>
   <p id="choix-aide">En automatique, l'horloge suit le port de référence le plus proche. Prédictions calculées dans l'appareil à partir des mesures REFMAR du SHOM (2025) ; hors effets météo, ne pas utiliser pour la navigation.</p>
   <ul id="liste"></ul>
